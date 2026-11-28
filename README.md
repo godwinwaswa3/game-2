@@ -1,23 +1,13 @@
-# DrissNow JSON data refactor
+this is the game 2048 but with an attached to a credits API backend.
 
-This rebuild starts from the available DrissNow working source and changes the configuration architecture only: long static configuration objects are loaded from JSON files instead of being embedded in JavaScript functions.
+how to run.
 
-## Important
+step  1
+use python to run a http server on port 8080
 
-The browser must load `data/*.json` over HTTP. Do not double-click `index.html`.
+step 2 
+serve the credits curl proxy
+in terminal run $node credits_curl_proxy.js
 
-Example static server:
-
-```bash
-python3 -m http.server 8080
-```
-
-Then open `http://localhost:8080/`. Keep the existing Peanut Credits/API proxy running separately on port 3001.
-
-## Data boundaries
-
-JSON is used for static configuration and defaults. MariaDB remains authoritative for the Peanut Unit economy, while existing localStorage/server APIs continue to handle dynamic gameplay state.
-
-## Included
-
-All core browser scripts referenced by `index.html` are included, including the 2048 dependency files that were missing from the previous refactor package.
+step 3
+open the browser at http://127.0.0.1:8080/index.html
