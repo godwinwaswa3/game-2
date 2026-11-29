@@ -1,8 +1,8 @@
+
 (function (window, document) {
   "use strict";
 
   console.log("[Account] account.js loaded");
-
 
   /*
    * =========================================================
@@ -22,6 +22,12 @@
   var USER_KEY =
     "drissnowUser";
 
+  var ECONOMY_REFRESH_INTERVAL = 1000;
+
+  var economyTimer = null;
+  var economyLoading = false;
+  var activePlayerId = null;
+
 
   /*
    * =========================================================
@@ -30,39 +36,32 @@
    */
 
   var details =
-    document.getElementById(
-      "account-details"
-    );
+    document.getElementById("account-details");
 
   var balance =
-    document.getElementById(
-      "account-balance"
-    );
+    document.getElementById("account-balance");
 
   var message =
-    document.getElementById(
-      "account-message"
-    );
+    document.getElementById("account-message");
 
   var signout =
-    document.getElementById(
-      "signout-button"
-    );
+    document.getElementById("signout-button");
 
 
   /*
    * =========================================================
-   * IMMEDIATE LOAD TEST
+   * INITIAL DISPLAY
    * =========================================================
    */
 
   if (message) {
+    message.textContent = "Account script loaded.";
+    message.className = "account-message loading";
+  }
 
-    message.textContent =
-      "Account script loaded.";
-
-    message.className =
-      "account-message loading";
+  if (balance) {
+    balance.textContent = "Loading balance...";
+    balance.classList.add("loading");
   }
 
 
@@ -74,9 +73,8 @@
 
   function getToken() {
 
-    return localStorage.getItem(
-      TOKEN_KEY
-    );
+    return localStorage.getItem(TOKEN_KEY);
+
   }
 
 
@@ -85,126 +83,25 @@
     try {
 
       return JSON.parse(
-        localStorage.getItem(
-          USER_KEY
-        ) || "null"
+        localStorage.getItem(USER_KEY) || "null"
       );
 
     } catch (error) {
 
       return null;
+
     }
+
   }
 
 
   function clearSession() {
 
-    localStorage.removeItem(
-      TOKEN_KEY
-    );
-
-    localStorage.removeItem(
-      USER_KEY
-    );
-  }
-
-
-  //new functions
-  async function loadCurrentEconomyBalance(playerId) {
-
-  const result =
-    await economyRequest(
-      "/economy/current",
-      "POST",
-      {},
-      playerId
-    );
-
-
-  if (
-    !result ||
-    result.success !== true
-  ) {
-
-    throw new Error(
-      result &&
-      result.message
-        ? result.message
-        : "Unable to load economy balance."
-    );
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(USER_KEY);
 
   }
 
-
-  const balance =
-    Number(
-      result.balance
-    );
-
-
-  if (!Number.isFinite(balance)) {
-
-    throw new Error(
-      "Economy API returned an invalid balance."
-    );
-
-  }
-
-
-  setBalance(
-    balance
-  );
-
-
-  console.log(
-    "[Account Economy] LIVE BALANCE:",
-    balance
-  );
-
-
-  return result;
-}
-
-  //new functions 2
-  
-function startLiveBalance(playerId) {
-
-  if (economyTimer) {
-    clearInterval(economyTimer);
-  }
-
-
-  loadCurrentEconomyBalance(
-    playerId
-  ).catch(function(error) {
-
-    console.error(
-      "[Account Economy] Initial balance error:",
-      error
-    );
-
-  });
-
-
-  economyTimer =
-    setInterval(
-      function() {
-
-        loadCurrentEconomyBalance(
-          playerId
-        ).catch(function(error) {
-
-          console.error(
-            "[Account Economy] Balance update error:",
-            error
-          );
-
-        });
-
-      },
-      1000
-    );
-}
 
   /*
    * =========================================================
@@ -212,27 +109,18 @@ function startLiveBalance(playerId) {
    * =========================================================
    */
 
-  function setMessage(
-    text,
-    type
-  ) {
+  function setMessage(text, type) {
 
-    if (!message) {
-      return;
-    }
+    if (!message) return;
 
-    message.textContent =
-      text || "";
+    message.textContent = text || "";
 
-    message.className =
-      "account-message";
+    message.className = "account-message";
 
     if (type) {
-
-      message.classList.add(
-        type
-      );
+      message.classList.add(type);
     }
+
   }
 
 
@@ -242,22 +130,15 @@ function startLiveBalance(playerId) {
    * =========================================================
    */
 
-  function formatLabel(
-    key
-  ) {
+  function formatLabel(key) {
 
     return String(key)
       .replace(/_/g, " ")
-      .replace(
-        /([a-z])([A-Z])/g,
-        "$1 $2"
-      )
-      .replace(
-        /\b\w/g,
-        function (letter) {
-          return letter.toUpperCase();
-        }
-      );
+      .replace(/([a-z])([A-Z])/g, "$1 $2")
+      .replace(/\b\w/g, function (letter) {
+        return letter.toUpperCase();
+      });
+
   }
 
 
@@ -267,9 +148,7 @@ function startLiveBalance(playerId) {
    * =========================================================
    */
 
-  function isSensitive(
-    key
-  ) {
+  function isSensitive(key) {
 
     var sensitive = [
       "password",
@@ -284,9 +163,8 @@ function startLiveBalance(playerId) {
       "secretKey"
     ];
 
-    return (
-      sensitive.indexOf(key) !== -1
-    );
+    return sensitive.indexOf(key) !== -1;
+
   }
 
 
@@ -296,96 +174,48 @@ function startLiveBalance(playerId) {
    * =========================================================
    */
 
-  function addField(
-    key,
-    value
-  ) {
+  function addField(key, value) {
 
-    if (isSensitive(key)) {
-      return;
-    }
+    if (!details || isSensitive(key)) return;
 
+    var row = document.createElement("div");
 
-    var row =
-      document.createElement(
-        "div"
-      );
+    row.className = "account-detail";
 
-    row.className =
-      "account-detail";
+    var label = document.createElement("span");
 
+    label.className = "account-detail-label";
+    label.textContent = formatLabel(key);
 
-    var label =
-      document.createElement(
-        "span"
-      );
+    var valueElement = document.createElement("span");
 
-    label.className =
-      "account-detail-label";
+    valueElement.className = "account-detail-value";
 
-    label.textContent =
-      formatLabel(key);
+    if (value !== null && typeof value === "object") {
 
+      var pre = document.createElement("pre");
 
-    var valueElement =
-      document.createElement(
-        "span"
-      );
+      pre.className = "account-detail-object";
 
-    valueElement.className =
-      "account-detail-value";
+      pre.textContent = JSON.stringify(value, null, 2);
 
+      valueElement.appendChild(pre);
 
-    if (
-      value !== null &&
-      typeof value === "object"
-    ) {
+    } else if (value === null || value === undefined) {
 
-      var pre =
-        document.createElement(
-          "pre"
-        );
-
-      pre.className =
-        "account-detail-object";
-
-      pre.textContent =
-        JSON.stringify(
-          value,
-          null,
-          2
-        );
-
-      valueElement.appendChild(
-        pre
-      );
-
-    } else if (
-      value === null ||
-      value === undefined
-    ) {
-
-      valueElement.textContent =
-        "NULL";
+      valueElement.textContent = "NULL";
 
     } else {
 
-      valueElement.textContent =
-        String(value);
+      valueElement.textContent = String(value);
+
     }
 
+    row.appendChild(label);
+    row.appendChild(valueElement);
 
-    row.appendChild(
-      label
-    );
+    details.appendChild(row);
 
-    row.appendChild(
-      valueElement
-    );
-
-    details.appendChild(
-      row
-    );
   }
 
 
@@ -395,188 +225,112 @@ function startLiveBalance(playerId) {
    * =========================================================
    */
 
-  function displayAccount(
-    data
-  ) {
+  function displayAccount(data) {
 
-    if (!details) {
-      return;
-    }
-
+    if (!details) return;
 
     details.innerHTML = "";
-
-
-    /*
-     * Find the actual account object.
-     */
 
     var account =
       data.account ||
       data.user ||
       data;
 
+    if (!account || typeof account !== "object") {
 
-    if (
-      !account ||
-      typeof account !== "object"
-    ) {
-
-      details.innerHTML =
-        '<div class="account-loading">' +
-        "No account data was returned." +
-        "</div>";
+      details.textContent = "No account data was returned.";
 
       return;
+
     }
 
+    Object.keys(account).forEach(function (key) {
 
-    /*
-     * Display all top-level fields.
-     */
+      addField(key, account[key]);
 
-    Object.keys(account)
-      .forEach(
-        function (key) {
-
-          addField(
-            key,
-            account[key]
-          );
-
-        }
-      );
-
-
-    /*
-     * If /me returns a separate player
-     * object, display it too.
-     */
+    });
 
     if (
       data.player &&
       typeof data.player === "object"
     ) {
 
-      addField(
-        "player",
-        data.player
-      );
+      addField("player", data.player);
 
     }
 
+    if (details.children.length === 0) {
 
-    /*
-     * If account.player exists, it has
-     * already been included above.
-     */
+      details.textContent =
+        "No displayable account information.";
 
-
-    /*
-     * If nothing was displayed.
-     */
-
-    if (
-      details.children.length === 0
-    ) {
-
-      details.innerHTML =
-        '<div class="account-loading">' +
-        "No displayable account information." +
-        "</div>";
     }
+
   }
 
 
   /*
    * =========================================================
-   * LOAD /api/auth/me
+   * LOAD AUTHENTICATED USER
    * =========================================================
    */
 
   async function loadUserDetails() {
 
-    var token =
-      getToken();
-
+    var token = getToken();
 
     console.log(
       "[Account] Token exists:",
       !!token
     );
 
-
     if (!token) {
 
-      setMessage(
-        "No login session found.",
-        "error"
-      );
+      setMessage("No login session found.", "error");
 
-      setTimeout(
-        function () {
+      setTimeout(function () {
 
-          window.location.href =
-            "signin.html";
+        window.location.href = "signin.html";
 
-        },
-        1000
-      );
+      }, 1000);
 
       return null;
+
     }
-
-
-    var url =
-      AUTH_API + "/me";
-
-
-    console.log(
-      "[Account] Requesting:",
-      url
-    );
-
 
     var response;
 
-
     try {
 
-      response =
-        await fetch(
-          url,
-          {
-            method: "GET",
+      response = await fetch(
+        AUTH_API + "/me",
+        {
+          method: "GET",
 
-            headers: {
-              "Authorization":
-                "Bearer " + token,
-
-              "Accept":
-                "application/json"
-            }
+          headers: {
+            "Authorization": "Bearer " + token,
+            "Accept": "application/json"
           }
-        );
+        }
+      );
 
     } catch (error) {
 
       console.error(
-        "[Account] /me connection error:",
+        "[Account] Authentication connection error:",
         error
       );
 
       throw new Error(
         "Cannot connect to authentication server on port 3000."
       );
+
     }
 
-
-    var text =
-      await response.text();
-
+    var text = await response.text();
 
     console.log(
-      "[Account] /me HTTP status:",
+      "[Account] /me HTTP:",
       response.status
     );
 
@@ -585,62 +339,39 @@ function startLiveBalance(playerId) {
       text
     );
 
-
     var data;
-
 
     try {
 
-      data =
-        JSON.parse(
-          text
-        );
+      data = JSON.parse(text);
 
     } catch (error) {
 
       throw new Error(
         "Authentication server returned invalid JSON."
       );
+
     }
 
-
-    if (
-      response.status === 401
-    ) {
+    if (response.status === 401) {
 
       clearSession();
 
-      window.location.href =
-        "signin.html";
+      window.location.href = "signin.html";
 
       return null;
+
     }
 
-
-    if (
-      !response.ok
-    ) {
+    if (!response.ok) {
 
       throw new Error(
-        data.message ||
-        "Unable to load user details."
+        data.message || "Unable to load user details."
       );
+
     }
 
-
-    /*
-     * Display the complete safe
-     * account information.
-     */
-
-    displayAccount(
-      data
-    );
-
-
-    /*
-     * Save latest account response.
-     */
+    displayAccount(data);
 
     try {
 
@@ -659,14 +390,11 @@ function startLiveBalance(playerId) {
         "[Account] Could not save user data:",
         error
       );
+
     }
 
+    return data;
 
-    return (
-      data.account ||
-      data.user ||
-      data
-    );
   }
 
 
@@ -676,37 +404,32 @@ function startLiveBalance(playerId) {
    * =========================================================
    */
 
-  function getPlayerId(
-    account
-  ) {
+  function getPlayerId(data) {
 
-    if (!account) {
-      return null;
-    }
+    if (!data) return null;
 
+    var account =
+      data.account ||
+      data.user ||
+      data;
 
     if (account.playerId) {
       return account.playerId;
     }
 
-
     if (account.player_id) {
       return account.player_id;
     }
 
-
-    if (
-      account.player &&
-      account.player.id
-    ) {
-
+    if (account.player && account.player.id) {
       return account.player.id;
     }
 
+    if (data.player && data.player.id) {
+      return data.player.id;
+    }
 
-    var stored =
-      getStoredUser();
-
+    var stored = getStoredUser();
 
     if (stored) {
 
@@ -717,204 +440,154 @@ function startLiveBalance(playerId) {
       if (stored.player_id) {
         return stored.player_id;
       }
+
+      if (stored.player && stored.player.id) {
+        return stored.player.id;
+      }
+
     }
 
-
     return null;
+
   }
 
 
   /*
    * =========================================================
-   * ECONOMY REQUEST
+   * ECONOMY API REQUEST
    * =========================================================
    */
 
-  async function getEconomyBalance(
-    playerId
-  ) {
+
+async function getEconomyBalance(playerId) {
+
+  if (!playerId) {
+    throw new Error("Player ID was not found.");
+  }
+
+  var token = getToken();
+
+  if (!token) {
+    throw new Error("Authentication token is missing.");
+  }
+
+  var requestBody = {
+    path: "/game/economy/current",
+    method: "POST",
+    playerId: playerId,
+
+    // The proxy reads this property and
+    // forwards it as an Authorization header.
+    authorization: "Bearer " + token,
+
+    body: {}
+  };
+
+  console.log(
+    "[Account Economy] Request:",
+    requestBody
+  );
+
+  var response = await fetch(ECONOMY_PROXY, {
+    method: "POST",
+
+    headers: {
+      "Content-Type": "application/json",
+      "Accept": "application/json"
+    },
+
+    body: JSON.stringify(requestBody)
+  });
+
+  var text = await response.text();
+
+  console.log(
+    "[Account Economy] HTTP:",
+    response.status
+  );
+
+  console.log(
+    "[Account Economy] Raw response:",
+    text
+  );
+
+  var data;
+
+  try {
+    data = JSON.parse(text);
+  } catch (error) {
+    throw new Error(
+      "Economy proxy returned invalid JSON."
+    );
+  }
+
+  if (!response.ok || data.success !== true) {
+    throw new Error(
+      data.message || "Economy API request failed."
+    );
+  }
+
+  // Proxy wraps backend response inside data.
+  var result = data.data;
+
+  if (!result || result.success === false) {
+    throw new Error(
+      result && result.message
+        ? result.message
+        : "Economy balance request failed."
+    );
+  }
+
+  var amount = Number(result.balance);
+
+  if (!Number.isFinite(amount)) {
+    throw new Error(
+      "Economy API returned an invalid balance."
+    );
+  }
+
+  if (balance) {
+    balance.textContent = amount.toFixed(6);
+    balance.classList.remove("loading");
+  }
+
+  console.log(
+    "[Account Economy] DISPLAYED BALANCE:",
+    amount
+  );
+
+  return result;
+}
+
+
+  /*
+   * =========================================================
+   * LOAD BALANCE
+   * =========================================================
+   */
+
+  async function loadBalance(account) {
+
+    var playerId = getPlayerId(account);
+
+    console.log(
+      "[Account Economy] Player ID:",
+      playerId
+    );
 
     if (!playerId) {
 
       throw new Error(
-        "Player ID was not found."
+        "User details loaded, but no player ID was returned."
       );
+
     }
 
-
-    var requestBody = {
-
-      path:
-        "/game/economy/current",
-
-      method:
-        "POST",
-
-      playerId:
-        playerId,
-
-      body:
-        {}
-
-    };
-
-
-    console.log(
-      "[Account Economy] Request:",
-      requestBody
-    );
-
-
-    var response =
-      await fetch(
-        ECONOMY_PROXY,
-        {
-          method: "POST",
-
-          headers: {
-            "Content-Type":
-              "application/json",
-
-            "Accept":
-              "application/json"
-          },
-
-          body:
-            JSON.stringify(
-              requestBody
-            )
-        }
-      );
-
-
-    var text =
-      await response.text();
-
-
-    console.log(
-      "[Account Economy] HTTP:",
-      response.status
-    );
-
-    console.log(
-      "[Account Economy] Response:",
-      text
-    );
-
-
-    var data;
-
+    activePlayerId = playerId;
 
     try {
 
-      data =
-        JSON.parse(
-          text
-        );
-
-    } catch (error) {
-
-      throw new Error(
-        "Economy proxy returned invalid JSON."
-      );
-    }
-
-
-    /*
-     * Proxy response:
-     *
-     * {
-     *   success: true,
-     *   data: {
-     *      balance: ...
-     *   }
-     * }
-     */
-
-    var result =
-      data.data !== undefined
-        ? data.data
-        : data;
-
-
-    if (
-      result.success === false
-    ) {
-
-      throw new Error(
-        result.message ||
-        "Economy balance request failed."
-      );
-    }
-
-
-    var amount =
-      Number(
-        result.balance
-      );
-
-
-    if (
-      !isFinite(amount)
-    ) {
-
-      throw new Error(
-        "Economy returned an invalid balance."
-      );
-    }
-
-
-    if (balance) {
-
-      balance.classList.remove(
-        "loading"
-      );
-
-      balance.textContent =
-        amount.toFixed(6);
-    }
-
-
-    return result;
-  }
-
-
-  /*
-   * =========================================================
-   * LOAD ECONOMY
-   * =========================================================
-   */
-
-  async function loadBalance(
-    account
-  ) {
-
-    try {
-
-      var playerId =
-        getPlayerId(
-          account
-        );
-
-
-      console.log(
-        "[Account Economy] Player ID:",
-        playerId
-      );
-
-
-      if (!playerId) {
-
-        throw new Error(
-          "User details loaded, but no player ID was returned."
-        );
-      }
-
-
-      await getEconomyBalance(
-        playerId
-      );
-
+      await getEconomyBalance(playerId);
 
       setMessage(
         "Account information loaded.",
@@ -928,18 +601,69 @@ function startLiveBalance(playerId) {
         error
       );
 
-
-      /*
-       * Account details can still remain
-       * visible even if economy fails.
-       */
-
       setMessage(
-        "Account loaded. " +
-        error.message,
+        "Account loaded. " + error.message,
         "error"
       );
+
+      throw error;
+
     }
+
+  }
+
+
+  /*
+   * =========================================================
+   * LIVE BALANCE REFRESH
+   * =========================================================
+   */
+
+  async function refreshLiveBalance() {
+
+    if (!activePlayerId || economyLoading) {
+      return;
+    }
+
+    economyLoading = true;
+
+    try {
+
+      await getEconomyBalance(activePlayerId);
+
+    } catch (error) {
+
+      console.error(
+        "[Account Economy] Refresh error:",
+        error
+      );
+
+    } finally {
+
+      economyLoading = false;
+
+    }
+
+  }
+
+
+  function startLiveBalance() {
+
+    if (economyTimer) {
+
+      clearInterval(economyTimer);
+
+    }
+
+    economyTimer = setInterval(
+      refreshLiveBalance,
+      ECONOMY_REFRESH_INTERVAL
+    );
+
+    console.log(
+      "[Account Economy] Live balance refresh started."
+    );
+
   }
 
 
@@ -955,16 +679,11 @@ function startLiveBalance(playerId) {
       "click",
       async function () {
 
-        signout.disabled =
-          true;
+        signout.disabled = true;
 
-        signout.textContent =
-          "SIGNING OUT...";
+        signout.textContent = "SIGNING OUT...";
 
-
-        var token =
-          getToken();
-
+        var token = getToken();
 
         try {
 
@@ -976,11 +695,11 @@ function startLiveBalance(playerId) {
                 method: "POST",
 
                 headers: {
-                  "Authorization":
-                    "Bearer " + token
+                  "Authorization": "Bearer " + token
                 }
               }
             );
+
           }
 
         } catch (error) {
@@ -992,19 +711,39 @@ function startLiveBalance(playerId) {
 
         } finally {
 
+          if (economyTimer) {
+            clearInterval(economyTimer);
+          }
+
           clearSession();
 
-          window.location.href =
-            "signin.html";
+          window.location.href = "signin.html";
+
         }
+
       }
     );
+
   }
 
 
+///new addition for back to game button
+
+  // BACK TO GAME
+document
+  .getElementById("back-to-game")
+  ?.addEventListener("click", function (event) {
+    event.preventDefault();
+
+    window.parent.postMessage(
+      { type: "DRISSNOW_CLOSE_ACCOUNT" },
+      window.location.origin
+    );
+  });
+
   /*
    * =========================================================
-   * START
+   * START ACCOUNT PAGE
    * =========================================================
    */
 
@@ -1014,7 +753,6 @@ function startLiveBalance(playerId) {
       "[Account] Starting account page..."
     );
 
-
     try {
 
       setMessage(
@@ -1022,30 +760,23 @@ function startLiveBalance(playerId) {
         "loading"
       );
 
-
-      var account =
-        await loadUserDetails();
-
+      var account = await loadUserDetails();
 
       if (!account) {
         return;
       }
 
-
       /*
-       * IMPORTANT:
-       *
-       * User details are displayed independently
-       * from the economy request.
-       *
-       * Therefore an economy error cannot make
-       * the account details disappear.
+       * Fetch initial economy balance.
        */
 
-      await loadBalance(
-        account
-      );
+      await loadBalance(account);
 
+      /*
+       * Start automatic balance refresh.
+       */
+
+      startLiveBalance();
 
     } catch (error) {
 
@@ -1054,26 +785,58 @@ function startLiveBalance(playerId) {
         error
       );
 
+      if (balance && !activePlayerId) {
 
-      if (details) {
+        balance.textContent =
+          "Balance unavailable";
 
-        details.innerHTML =
-          '<div class="account-loading">' +
-          "Unable to load account information." +
-          "</div>";
       }
 
+      if (details && !details.children.length) {
+
+        details.textContent =
+          "Unable to load account information.";
+
+      }
 
       setMessage(
         error.message ||
         "Unable to load account information.",
         "error"
       );
+
     }
+
   }
 
 
+  /*
+   * =========================================================
+   * INITIALIZE
+   * =========================================================
+   */
+
   start();
+
+
+  /*
+   * =========================================================
+   * CLEANUP
+   * =========================================================
+   */
+
+  window.addEventListener(
+    "beforeunload",
+    function () {
+
+      if (economyTimer) {
+
+        clearInterval(economyTimer);
+
+      }
+
+    }
+  );
 
 
 })(window, document);

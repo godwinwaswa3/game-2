@@ -1,141 +1,556 @@
+
 <!DOCTYPE html>
 <html>
 <head>
   <meta charset="utf-8">
   <title>Drissnow - 2048</title>
 
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, minimal-ui">
+
   <link href="style/main.css" rel="stylesheet" type="text/css">
   <link href="style/feature-ui.css" rel="stylesheet" type="text/css">
-
   <link rel="shortcut icon" href="favicon.ico">
   <link rel="apple-touch-icon" href="meta/apple-touch-icon.png">
-  <link
-    rel="apple-touch-startup-image"
-    href="meta/apple-touch-startup-image-640x1096.png"
-    media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2)"
-  >
-  <link
-    rel="apple-touch-startup-image"
-    href="meta/apple-touch-startup-image-640x920.png"
-    media="(device-width: 320px) and (device-height: 480px) and (-webkit-device-pixel-ratio: 2)"
-  >
+
+  <link rel="apple-touch-startup-image" href="meta/apple-touch-startup-image-640x1096.png" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2)">
+  <link rel="apple-touch-startup-image" href="meta/apple-touch-startup-image-640x920.png" media="(device-width: 320px) and (device-height: 480px) and (-webkit-device-pixel-ratio: 2)">
 
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-
   <meta name="HandheldFriendly" content="True">
   <meta name="MobileOptimized" content="320">
 
-  <meta
-    name="viewport"
-    content="width=device-width, target-densitydpi=160dpi, initial-scale=1.0, maximum-scale=1, user-scalable=no, minimal-ui"
-  >
+<style>
+  /* =====================================================
+     GENERAL
+     ===================================================== */
 
-  <style>
-    /*
-     * Restart button below the game grid.
-     */
-    .restart-container {
-      width: 100%;
-      text-align: center;
-      margin-top: 15px;
-      margin-bottom: 20px;
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    padding: 0;
+  }
+
+  .container {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 12px 8px 0 !important;
+  }
+
+  /* =====================================================
+     DASHBOARD OPEN BUTTON
+     ===================================================== */
+
+  #open-dashboard-modal {
+    display: block;
+
+    width: 100%;
+    min-height: 45px;
+
+    margin: 0 0 15px;
+    padding: 10px;
+
+    border: none;
+    border-radius: 7px;
+
+    background: #8f7a66;
+    color: white;
+
+    font-size: 14px;
+    font-weight: bold;
+
+    cursor: pointer;
+  }
+
+  #open-dashboard-modal:active {
+    opacity: 0.8;
+  }
+
+  /* =====================================================
+     DASHBOARD MODAL
+     ===================================================== */
+
+  #dashboard-modal {
+    display: none;
+
+    position: fixed;
+    inset: 0;
+    z-index: 99990;
+
+    justify-content: center;
+    align-items: center;
+
+    padding: 10px;
+
+    background: rgba(0, 0, 0, 0.82);
+  }
+
+  #dashboard-modal.open {
+    display: flex;
+  }
+
+  .dashboard-modal-content {
+    display: flex;
+    flex-direction: column;
+
+    width: 100%;
+    max-width: 600px;
+
+    max-height: 90vh;
+
+    overflow: hidden;
+
+    background: #faf8ef;
+    border-radius: 12px;
+
+    box-shadow: 0 15px 50px rgba(0, 0, 0, 0.5);
+  }
+
+  .dashboard-modal-header {
+    display: flex;
+    flex-shrink: 0;
+
+    justify-content: space-between;
+    align-items: center;
+
+    padding: 12px 16px;
+
+    background: #776e65;
+    color: white;
+  }
+
+  .dashboard-modal-header h2 {
+    margin: 0;
+    font-size: 18px;
+  }
+
+  #close-dashboard-modal {
+    padding: 0 5px;
+
+    border: none;
+    background: transparent;
+
+    color: white;
+    font-size: 32px;
+    line-height: 1;
+
+    cursor: pointer;
+  }
+
+  .dashboard-modal-body {
+    flex: 1;
+    min-height: 0;
+
+    padding: 12px;
+
+    overflow-y: auto;
+  }
+
+  /* =====================================================
+     DRISSNOW DASHBOARD
+     ===================================================== */
+
+  .drissnow-top-dashboard {
+    width: 100% !important;
+    max-width: none !important;
+
+    margin: 0 !important;
+  }
+
+  /* =====================================================
+     THREE-COLUMN STATISTICS GRID
+     ===================================================== */
+
+  .drissnow-stats {
+    display: grid !important;
+
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+
+    gap: 8px;
+
+    width: 100% !important;
+    max-width: none !important;
+
+    margin: 0 0 14px !important;
+    padding: 0 !important;
+
+    align-items: stretch;
+  }
+
+  .drissnow-stats > div {
+    position: relative !important;
+    float: none !important;
+
+    display: flex !important;
+
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+
+    min-height: 58px;
+    height: auto;
+
+    margin: 0 !important;
+    padding: 10px 6px !important;
+
+    justify-content: center;
+    align-items: center;
+
+    text-align: center;
+    border-radius: 8px;
+
+    font-size: 15px;
+    font-weight: bold;
+    line-height: 1.2;
+
+    overflow-wrap: anywhere;
+  }
+
+  /* BRAND */
+
+  .drissnow-stats .drissnow-brand {
+    width: 100% !important;
+    min-width: 0 !important;
+
+    font-size: 18px;
+    font-weight: bold;
+    letter-spacing: -0.5px;
+    white-space: nowrap;
+  }
+
+  /* RESTART */
+
+  .drissnow-stats .restart-container {
+    width: 100% !important;
+    min-width: 0 !important;
+
+    min-height: 58px;
+
+    display: flex !important;
+
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+
+    margin: 0 !important;
+  }
+
+  .drissnow-stats .restart-button {
+    display: flex !important;
+
+    width: 100%;
+    min-height: 38px;
+
+    justify-content: center;
+    align-items: center;
+
+    padding: 8px 4px;
+    border-radius: 5px;
+
+    font-size: 12px;
+    font-weight: bold;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  /* =====================================================
+     AUTHENTICATION AND ECONOMY BAR
+     ===================================================== */
+
+  #drissnow-auth-bar {
+    display: flex !important;
+
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+
+    gap: 9px;
+
+    width: 100%;
+
+    margin: 0 !important;
+    padding: 11px;
+
+    background: #eee4da;
+    border-radius: 8px;
+  }
+
+  .drissnow-top-button {
+    display: flex !important;
+    flex: none !important;
+
+    align-items: center;
+    justify-content: center;
+
+    width: 100% !important;
+    min-width: 0;
+    min-height: 42px;
+
+    margin: 0 !important;
+    padding: 10px;
+
+    border: none;
+    border-radius: 6px;
+
+    font-size: 12px;
+    font-weight: bold;
+
+    text-align: center;
+    text-decoration: none;
+    white-space: nowrap;
+
+    cursor: pointer;
+  }
+
+  #open-economy-modal {
+    order: 1;
+
+    background: #8f7a66;
+    color: white;
+  }
+
+  #drissnow-auth-status {
+    order: 2;
+
+    display: block;
+    width: 100%;
+
+    margin: 0;
+    padding: 5px;
+
+    color: #776e65;
+    font-size: 12px;
+    text-align: center;
+
+    overflow-wrap: anywhere;
+  }
+
+  #drissnow-auth-action {
+    order: 3;
+
+    background: #edc22e;
+    color: white;
+  }
+
+  /* =====================================================
+     ACCOUNT AND ECONOMY MODALS
+     ===================================================== */
+
+  #account-modal,
+  #economy-modal {
+    display: none;
+
+    position: fixed;
+    inset: 0;
+    z-index: 100000;
+
+    justify-content: center;
+    align-items: center;
+
+    padding: 12px;
+
+    background: rgba(0, 0, 0, 0.82);
+  }
+
+  #account-modal.open,
+  #economy-modal.open {
+    display: flex;
+  }
+
+  .account-modal-content,
+  .economy-modal-content {
+    display: flex;
+    flex-direction: column;
+
+    width: 100%;
+    max-width: 560px;
+
+    height: 90vh;
+    max-height: 900px;
+
+    overflow: hidden;
+
+    background: #faf8ef;
+    border-radius: 12px;
+
+    box-shadow: 0 15px 50px rgba(0, 0, 0, 0.5);
+  }
+
+  .account-modal-header,
+  .economy-modal-header {
+    display: flex;
+    flex-shrink: 0;
+
+    justify-content: space-between;
+    align-items: center;
+
+    padding: 12px 16px;
+
+    background: #776e65;
+    color: white;
+  }
+
+  .account-modal-header h2,
+  .economy-modal-header h2 {
+    margin: 0;
+    font-size: 20px;
+  }
+
+  #account-modal-close,
+  #economy-modal-close {
+    padding: 0 5px;
+
+    border: none;
+    background: transparent;
+
+    color: white;
+    font-size: 32px;
+    line-height: 1;
+
+    cursor: pointer;
+  }
+
+  #account-modal-frame {
+    display: block;
+
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+
+    border: none;
+    background: #faf8ef;
+  }
+
+  .economy-modal-body {
+    flex: 1;
+    min-height: 0;
+
+    padding: 12px;
+
+    overflow-y: auto;
+  }
+
+  /* =====================================================
+     SCROLL LOCK
+     ===================================================== */
+
+  body.dashboard-modal-open,
+  body.account-modal-open,
+  body.economy-modal-open {
+    overflow: hidden;
+  }
+
+  /* =====================================================
+     TABLETS
+     ===================================================== */
+
+  @media screen and (max-width: 768px) {
+    .drissnow-stats {
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      gap: 7px;
     }
 
-    .restart-container .restart-button {
-      display: inline-block;
+    .drissnow-stats > div {
+      min-height: 55px;
     }
-  </style>
+  }
+
+  /* =====================================================
+     MOBILE
+     ===================================================== */
+
+  @media screen and (max-width: 480px) {
+    #dashboard-modal {
+      padding: 5px;
+    }
+
+    .dashboard-modal-content {
+      max-height: 94vh;
+      border-radius: 10px;
+    }
+
+    .dashboard-modal-body {
+      padding: 10px;
+    }
+
+    .drissnow-stats {
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      gap: 7px;
+    }
+
+    .drissnow-stats > div {
+      min-height: 52px;
+      padding: 8px 4px !important;
+      font-size: 13px;
+    }
+
+    .drissnow-stats .drissnow-brand {
+      font-size: 15px;
+    }
+
+    .drissnow-stats .restart-container {
+      min-height: 52px;
+    }
+
+    .drissnow-stats .restart-button {
+      font-size: 11px;
+    }
+
+    #drissnow-auth-bar {
+      padding: 9px;
+      gap: 8px;
+    }
+
+    .drissnow-top-button {
+      min-height: 40px;
+      font-size: 11px;
+    }
+
+    #account-modal,
+    #economy-modal {
+      padding: 5px;
+    }
+
+    .account-modal-content,
+    .economy-modal-content {
+      height: 94vh;
+      border-radius: 10px;
+    }
+  }
+</style>
+
 </head>
 
 <body>
 
   <div class="container">
 
-    <!-- =========================================================
-         GAME HEADER
-         ========================================================= -->
+    <!-- DASHBOARD OPEN BUTTON -->
 
-    <div class="heading">
-
-      <h1 class="title">
-        Drissnow
-      </h1>
-
-      <div class="scores-container">
-
-        <div class="score-container">
-          0
-        </div>
-
-        <div class="best-container">
-          0
-        </div>
-
-        <div class="credits-container">
-          0
-        </div>
-
-        <div class="timer-container">
-          --:--
-        </div>
-
-      </div>
-
-    </div>
-
-
-    <!-- =========================================================
-         AUTHENTICATION BAR
-         ========================================================= -->
-
-    <div
-      id="drissnow-auth-bar"
-      style="
-        display:flex;
-        justify-content:flex-end;
-        align-items:center;
-        gap:8px;
-        margin:8px 0 12px;
-        font-size:13px;
-      "
+    <button
+      id="open-dashboard-modal"
+      type="button"
     >
+      DASHBOARD
+    </button>
 
-      <span id="drissnow-auth-status">
-        Checking account...
-      </span>
-
-      <a
-        id="drissnow-auth-action"
-        href="signin.html"
-        style="
-          text-decoration:none;
-          font-weight:bold;
-        "
-      >
-        SIGN IN
-      </a>
-
-    </div>
-
-
-    <!-- =========================================================
-         GAME INTRO
-         ========================================================= -->
+    <!-- GAME INTRO -->
 
     <div class="above-game">
-
       <p class="game-intro">
         Join the numbers and get to
         <strong>2048 tile!</strong>
       </p>
-
     </div>
 
-
-    <!-- =========================================================
-         PEANUT CODE REDEMPTION
-         ========================================================= -->
+    <!-- PEANUT CODE REDEMPTION -->
 
     <div class="redeem-container">
 
@@ -151,33 +566,19 @@
 
     </div>
 
-
     <p class="redeem-message"></p>
 
-
-
-    <!-- =========================================================
-         GAME CONTAINER
-         ========================================================= -->
+    <!-- GAME CONTAINER -->
 
     <div class="game-container">
 
-
-      <!-- GAME OVER -->
-
       <div class="game-over-banner">
-
         <p class="game-over-text">
           Game over! Tap RESTART below to play again.
         </p>
-
       </div>
 
-
-      <!-- NO CREDITS -->
-
       <div class="no-credits-overlay">
-
         <p class="no-credits-title">
           You need a credit to play
         </p>
@@ -186,504 +587,543 @@
           Buy a small (15/=) or big (40/=) bag of peanuts,
           then enter the code printed on it above.
         </p>
-
       </div>
-
-
-      <!-- PRIZE TOAST -->
 
       <div class="prize-toast">
-
         <p class="prize-toast-text"></p>
-
       </div>
 
-
-      <!-- =======================================================
-           2048 GRID
-           ======================================================= -->
+      <!-- 2048 GRID -->
 
       <div class="grid-container">
 
         <div class="grid-row">
-
           <div class="grid-cell"></div>
           <div class="grid-cell"></div>
           <div class="grid-cell"></div>
           <div class="grid-cell"></div>
-
         </div>
 
-
         <div class="grid-row">
-
           <div class="grid-cell"></div>
           <div class="grid-cell"></div>
           <div class="grid-cell"></div>
           <div class="grid-cell"></div>
-
         </div>
 
-
         <div class="grid-row">
-
           <div class="grid-cell"></div>
           <div class="grid-cell"></div>
           <div class="grid-cell"></div>
           <div class="grid-cell"></div>
-
         </div>
 
-
         <div class="grid-row">
-
           <div class="grid-cell"></div>
           <div class="grid-cell"></div>
           <div class="grid-cell"></div>
           <div class="grid-cell"></div>
-
         </div>
 
       </div>
-
-
-      <!-- TILE CONTAINER -->
 
       <div class="tile-container"></div>
 
     </div>
 
+  </div>
 
-    <!-- =========================================================
-         RESTART BUTTON
-         BELOW GAME GRID
-         ========================================================= -->
+  <!-- =====================================================
+       DASHBOARD MODAL
+       ===================================================== -->
 
-    <div class="restart-container">
+  <div id="dashboard-modal">
 
-      <a class="restart-button">
-        RESTART
-      </a>
+    <div class="dashboard-modal-content">
+
+      <div class="dashboard-modal-header">
+
+        <h2>DRISSNOW DASHBOARD</h2>
+
+        <button
+          id="close-dashboard-modal"
+          type="button"
+          aria-label="Close dashboard"
+        >&times;</button>
+
+      </div>
+
+      <div class="dashboard-modal-body">
+
+        <!-- DRISSNOW DASHBOARD -->
+
+        <div class="drissnow-top-dashboard">
+
+          <div class="scores-container drissnow-stats">
+
+            <div class="drissnow-brand">
+              Drissnow
+            </div>
+
+            <div class="score-container">0</div>
+
+            <div class="best-container">0</div>
+
+            <div class="credits-container">0</div>
+
+            <div class="timer-container">--:--</div>
+
+            <div class="restart-container">
+              <a class="restart-button">RESTART</a>
+            </div>
+
+          </div>
+
+          <!-- ECONOMY AND ACCOUNT -->
+
+          <div id="drissnow-auth-bar">
+
+            <button
+              id="open-economy-modal"
+              type="button"
+              class="drissnow-top-button"
+            >
+              ECONOMY CLOCK
+            </button>
+
+            <span id="drissnow-auth-status">
+              Checking account...
+            </span>
+
+            <a
+              id="drissnow-auth-action"
+              href="signin.html"
+              class="drissnow-top-button"
+            >
+              SIGN IN
+            </a>
+
+          </div>
+
+        </div>
+
+      </div>
 
     </div>
 
+  </div>
 
-    <!-- =========================================================
-         FEATURE UI
-         ========================================================= -->
+  <!-- =====================================================
+       ECONOMY MODAL
+       ===================================================== -->
 
-    <div
-      id="drissnow-features"
-      class="drissnow-features"
-    ></div>
+  <div id="economy-modal">
 
+    <div class="economy-modal-content">
 
-    <!-- =========================================================
-         GAME INSTRUCTIONS
-         ========================================================= -->
+      <div class="economy-modal-header">
 
-    <p class="game-explanation">
+        <h2>Economy Session</h2>
 
-      <strong class="important">
-        How to play:
-      </strong>
+        <button
+          id="economy-modal-close"
+          type="button"
+          aria-label="Close economy modal"
+        >&times;</button>
 
-      Use your
-      <strong>arrow keys</strong>
-      to move the tiles.
+      </div>
 
-      When two tiles with the same number touch,
-      they <strong>merge into one!</strong>
+      <div class="economy-modal-body">
 
-    </p>
+        <div
+          id="drissnow-features"
+          class="drissnow-features"
+        ></div>
 
+      </div>
 
-    <hr>
-
-
-    <!-- =========================================================
-         GAME NOTE
-         ========================================================= -->
-
-    <p>
-
-      <strong class="important">
-        Note:
-      </strong>
-
-      This is the DrissNow implementation of the Game 2048.
-
-      Recreated by Godwin Waswa, a medical student at Moi
-      University, Eldoret, Kenya.
-
-    </p>
-
-
-    <hr>
+    </div>
 
   </div>
 
+  <!-- =====================================================
+       ACCOUNT MODAL
+       ===================================================== -->
 
-  <!-- ===========================================================
-       DRISSNOW AUTHENTICATION
-       =========================================================== -->
+  <div id="account-modal">
+
+    <div class="account-modal-content">
+
+      <div class="account-modal-header">
+
+        <h2>My Account</h2>
+
+        <button
+          id="account-modal-close"
+          type="button"
+          aria-label="Close account"
+        >&times;</button>
+
+      </div>
+
+      <iframe
+        id="account-modal-frame"
+        src="about:blank"
+        title="Drissnow Account"
+      ></iframe>
+
+    </div>
+
+  </div>
+
+  <!-- =====================================================
+       AUTHENTICATION
+       ===================================================== -->
 
   <script>
-
   (function (window) {
-
     "use strict";
 
-
-    window.DrissnowAuth =
-      window.DrissnowAuth || {
-
-        API_BASE: "http://127.0.0.1:3000/api/auth",
-
-        TOKEN_KEY:
-          "drissnowAuthToken",
-
-
-        USER_KEY:
-          "drissnowUser",
-
-
-        getToken:
-          function () {
-
-            return localStorage.getItem(
-              this.TOKEN_KEY
-            );
-
-          },
-
-
-        getUser:
-          function () {
-
-            try {
-
-              return JSON.parse(
-                localStorage.getItem(
-                  this.USER_KEY
-                ) || "null"
-              );
-
-            } catch (error) {
-
-              return null;
-
-            }
-
-          },
-
-
-        isSignedIn:
-          function () {
-
-            return !!(
-              this.getToken() &&
-              this.getUser()
-            );
-
-          },
-
-
-        setSession:
-          function (
-            token,
-            user
-          ) {
-
-            if (token) {
-
-              localStorage.setItem(
-                this.TOKEN_KEY,
-                token
-              );
-
-            }
-
-
-            if (user) {
-
-              localStorage.setItem(
-                this.USER_KEY,
-                JSON.stringify(user)
-              );
-
-            }
-
-          },
-
-
-        clearSession:
-          function () {
-
-            localStorage.removeItem(
-              this.TOKEN_KEY
-            );
-
-            localStorage.removeItem(
-              this.USER_KEY
-            );
-
-          },
-
-
-        authHeaders:
-          function (json) {
-
-            var headers = {};
-
-            var token =
-              this.getToken();
-
-
-            if (json) {
-
-              headers[
-                "Content-Type"
-              ] =
-                "application/json";
-
-            }
-
-
-            if (token) {
-
-              headers[
-                "Authorization"
-              ] =
-                "Bearer " + token;
-
-            }
-
-
-            return headers;
-
-          },
-
-
-        signOut:
-          async function () {
-
-            var token =
-              this.getToken();
-
-
-            try {
-
-              if (token) {
-
-                await fetch(
-                  this.API_BASE +
-                  "/signout",
-                  {
-                    method: "POST",
-
-                    headers:
-                      this.authHeaders(
-                        false
-                      )
-                  }
-                );
-
-              }
-
-            } catch (error) {
-
-              console.warn(
-                "Signout request failed:",
-                error
-              );
-
-            } finally {
-
-              this.clearSession();
-
-            }
-
+    window.DrissnowAuth = window.DrissnowAuth || {
+
+      API_BASE: "http://127.0.0.1:3000/api/auth",
+
+      TOKEN_KEY: "drissnowAuthToken",
+      USER_KEY: "drissnowUser",
+
+      getToken: function () {
+        return localStorage.getItem(this.TOKEN_KEY);
+      },
+
+      getUser: function () {
+        try {
+          return JSON.parse(
+            localStorage.getItem(this.USER_KEY) || "null"
+          );
+        } catch (error) {
+          return null;
+        }
+      },
+
+      isSignedIn: function () {
+        return !!(this.getToken() && this.getUser());
+      },
+
+      setSession: function (token, user) {
+        if (token) {
+          localStorage.setItem(this.TOKEN_KEY, token);
+        }
+
+        if (user) {
+          localStorage.setItem(
+            this.USER_KEY,
+            JSON.stringify(user)
+          );
+        }
+      },
+
+      clearSession: function () {
+        localStorage.removeItem(this.TOKEN_KEY);
+        localStorage.removeItem(this.USER_KEY);
+      },
+
+      authHeaders: function (json) {
+        var headers = {};
+        var token = this.getToken();
+
+        if (json) {
+          headers["Content-Type"] = "application/json";
+        }
+
+        if (token) {
+          headers["Authorization"] = "Bearer " + token;
+        }
+
+        return headers;
+      },
+
+      signOut: async function () {
+        var token = this.getToken();
+
+        try {
+          if (token) {
+            await fetch(this.API_BASE + "/signout", {
+              method: "POST",
+              headers: this.authHeaders(false)
+            });
           }
+        } catch (error) {
+          console.warn("Signout request failed:", error);
+        } finally {
+          this.clearSession();
+        }
+      }
 
-      };
+    };
 
-
-    window.DrissnowAuth.ready =
-      true;
+    window.DrissnowAuth.ready = true;
 
   })(window);
-
   </script>
 
-
-  <!-- =========================================================
+  <!-- =====================================================
        CORE 2048 DEPENDENCIES
-       ========================================================= -->
+       ===================================================== -->
 
   <script src="js/bind_polyfill.js"></script>
-
   <script src="js/classlist_polyfill.js"></script>
-
   <script src="js/animframe_polyfill.js"></script>
-
   <script src="js/keyboard_input_manager.js"></script>
-
   <script src="js/html_actuator.js"></script>
-
   <script src="js/grid.js"></script>
-
   <script src="js/tile.js"></script>
-
   <script src="js/local_storage_manager.js"></script>
 
-
-  <!-- =========================================================
-       PEANUT CREDITS
-       ========================================================= -->
-
+  <!-- PEANUT CREDITS -->
 
   <script src="js/credits_manager.js"></script>
 
-
-  <!-- =========================================================
-       FEATURE MANAGER
-       ========================================================= -->
+  <!-- FEATURE MANAGER -->
 
   <script src="js/feature_manager.js"></script>
 
-
-  <!-- =========================================================
-       LIVE PEANUT UNITS ECONOMY + CHART
-       =========================================================
-
-       economy_chart.js is loaded AFTER feature_manager.js.
-
-       feature_manager.js contains FeatureManager.
-
-       economy_chart.js supplies the final
-       window.DrissnowCreditEconomy implementation.
-       ========================================================= -->
+  <!-- LIVE ECONOMY + CHART -->
 
   <script src="js/economy_chart.js"></script>
 
-
-  <!-- =========================================================
-       GAME MANAGER
-       ========================================================= -->
+  <!-- GAME MANAGER -->
 
   <script src="js/game_manager.js"></script>
 
-
-  <!-- =========================================================
-       APPLICATION BOOTSTRAP
-       ========================================================= -->
+  <!-- APPLICATION BOOTSTRAP -->
 
   <script src="js/application.js"></script>
 
-
-  <!-- =========================================================
-       AUTHENTICATION UI
-       ========================================================= -->
+  <!-- =====================================================
+       DASHBOARD AND MODAL CONTROLLERS
+       ===================================================== -->
 
   <script>
-
   (function () {
-
     "use strict";
 
+    var auth = window.DrissnowAuth;
 
-    var status =
-      document.getElementById(
-        "drissnow-auth-status"
-      );
+    /* DASHBOARD */
 
+    var dashboardModal = document.getElementById("dashboard-modal");
+    var dashboardOpen = document.getElementById("open-dashboard-modal");
+    var dashboardClose = document.getElementById("close-dashboard-modal");
 
-    var action =
-      document.getElementById(
-        "drissnow-auth-action"
-      );
+    function openDashboard() {
+      if (!dashboardModal) return;
 
-
-    var auth =
-      window.DrissnowAuth;
-
-
-    if (
-      !status ||
-      !action ||
-      !auth
-    ) {
-
-      return;
-
+      dashboardModal.classList.add("open");
+      document.body.classList.add("dashboard-modal-open");
     }
 
+    function closeDashboard() {
+      if (!dashboardModal) return;
 
-    function renderAuth() {
+      dashboardModal.classList.remove("open");
+      document.body.classList.remove("dashboard-modal-open");
+    }
 
-      var user =
-        auth.getUser();
+    if (dashboardOpen) {
+      dashboardOpen.addEventListener("click", openDashboard);
+    }
 
+    if (dashboardClose) {
+      dashboardClose.addEventListener("click", closeDashboard);
+    }
+
+    if (dashboardModal) {
+      dashboardModal.addEventListener("click", function (event) {
+        if (event.target === dashboardModal) {
+          closeDashboard();
+        }
+      });
+    }
+
+    /* ACCOUNT */
+
+    var status = document.getElementById("drissnow-auth-status");
+    var action = document.getElementById("drissnow-auth-action");
+
+    var accountModal = document.getElementById("account-modal");
+    var accountClose = document.getElementById("account-modal-close");
+    var accountFrame = document.getElementById("account-modal-frame");
+
+    function openAccount() {
+      if (!auth || !auth.isSignedIn()) {
+        window.location.href = "signin.html";
+        return;
+      }
 
       if (
-        auth.isSignedIn()
+        accountFrame &&
+        accountFrame.getAttribute("src") === "about:blank"
       ) {
-
-        status.textContent =
-          user.email ||
-          "Signed in";
-
-
-        action.textContent =
-          "ACCOUNT";
-
-
-        action.href =
-          "account.html";
-
-      } else {
-
-        status.textContent =
-          "Not signed in";
-
-
-        action.textContent =
-          "SIGN IN";
-
-
-        action.href =
-          "signin.html";
-
+        accountFrame.setAttribute("src", "account.html");
       }
 
+      if (accountModal) {
+        accountModal.classList.add("open");
+        document.body.classList.add("account-modal-open");
+      }
     }
 
+    function closeAccount() {
+      if (accountModal) {
+        accountModal.classList.remove("open");
+      }
 
+      document.body.classList.remove("account-modal-open");
+    }
+
+    window.addEventListener("message", function (event) {
+  if (event.origin !== window.location.origin) return;
+
+  if (event.data?.type === "DRISSNOW_CLOSE_ACCOUNT") {
+    closeAccount();
+  }
+});
+
+    /* ECONOMY */
+
+    var economyModal = document.getElementById("economy-modal");
+    var economyOpen = document.getElementById("open-economy-modal");
+    var economyClose = document.getElementById("economy-modal-close");
+
+    function openEconomy() {
+      if (!economyModal) {
+        console.error("[Drissnow] Economy modal not found.");
+        return;
+      }
+
+      economyModal.classList.add("open");
+      document.body.classList.add("economy-modal-open");
+    }
+
+    function closeEconomy() {
+      if (economyModal) {
+        economyModal.classList.remove("open");
+      }
+
+      document.body.classList.remove("economy-modal-open");
+    }
+
+    /* AUTH STATUS */
+
+    function renderAuth() {
+      if (!auth || !status || !action) return;
+
+      var user = auth.getUser();
+
+      if (auth.isSignedIn()) {
+        status.textContent =
+          user && user.email ? user.email : "Signed in";
+
+        action.textContent = "ACCOUNT";
+        action.href = "#account";
+      } else {
+        status.textContent = "Not signed in";
+        action.textContent = "SIGN IN";
+        action.href = "signin.html";
+      }
+    }
+
+    /* EVENTS */
+
+    if (action) {
+      action.addEventListener("click", function (event) {
+        if (auth && auth.isSignedIn()) {
+          event.preventDefault();
+          openAccount();
+        }
+      });
+    }
+
+    if (accountClose) {
+      accountClose.addEventListener("click", closeAccount);
+    }
+
+    if (accountModal) {
+      accountModal.addEventListener("click", function (event) {
+        if (event.target === accountModal) {
+          closeAccount();
+        }
+      });
+    }
+
+    if (economyOpen) {
+      economyOpen.addEventListener("click", openEconomy);
+    }
+
+    if (economyClose) {
+      economyClose.addEventListener("click", closeEconomy);
+    }
+
+    if (economyModal) {
+      economyModal.addEventListener("click", function (event) {
+        if (event.target === economyModal) {
+          closeEconomy();
+        }
+      });
+    }
+
+    /* ESCAPE KEY */
+
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape") {
+        closeDashboard();
+        closeAccount();
+        closeEconomy();
+      }
+    });
+
+    /* STORAGE UPDATES */
+
+/* =====================================================
+   STORAGE UPDATES AND AUTOMATIC ACCOUNT MODAL CLOSURE
+   ===================================================== */
+
+function syncAuthentication() {
+  if (!auth) return;
+
+  renderAuth();
+
+  // Close account modal immediately after signout.
+  if (!auth.isSignedIn()) {
+    closeAccount();
+  }
+}
+
+window.addEventListener("storage", function (event) {
+  if (
+    event.key === auth.TOKEN_KEY ||
+    event.key === auth.USER_KEY ||
+    event.key === null
+  ) {
+    syncAuthentication();
+  }
+});
+
+// Also check authentication when returning to the game.
+window.addEventListener("focus", syncAuthentication);
+
+document.addEventListener("visibilitychange", function () {
+  if (!document.hidden) {
+    syncAuthentication();
+  }
+});
     renderAuth();
 
-
-    window.addEventListener(
-      "storage",
-      function (event) {
-
-        if (
-          event.key ===
-            auth.TOKEN_KEY ||
-
-          event.key ===
-            auth.USER_KEY
-        ) {
-
-          renderAuth();
-
-        }
-
-      }
+    console.log(
+      "[Drissnow] Dashboard, authentication and modal controllers loaded."
     );
 
   })();
-
   </script>
 
 </body>
